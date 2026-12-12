@@ -38,7 +38,7 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
 
-ADMIN_IDS = [7196380140, 1827336632, 7039073770]
+ADMIN_IDS = [1455235685, 1827336632]
 
 FEEDBACK_AWAITING = 3
 BROADCAST_SELECT_CHAT = 10
@@ -397,8 +397,7 @@ def _safe_eval_math(expr: str):
     expr = expr.replace('×', '*').replace('÷', '/').replace('^', '**')
     expr = expr.replace(',', '')
 
-    allowed_names = {k: getattr(math, k) for k in dir(math) if not k.startswith('_')}
-    allowed_names.update({'abs': abs, 'round': round, 'int': int, 'float': float})
+    allowed_names = {k: getattr(math, k) for k in dir(math) if not k.startswith('_')}    allowed_names.update({'abs': abs, 'round': round, 'int': int, 'float': float})
 
     try:
         code = compile(expr, '<string>', 'eval')
@@ -796,7 +795,6 @@ async def start_feedback(update: Update, context: CallbackContext) -> int:
         "Admin ထံ စာပေးပို့နိုင်ပါသည်။\n\n(ရပ်လိုပါက /cancel)"
     )
     return FEEDBACK_AWAITING
-
 
 async def process_feedback(update: Update, context: CallbackContext) -> int:
     user = update.effective_user
@@ -1197,8 +1195,7 @@ def _upsert_deposit_entry(day_list: list, entry: dict) -> None:
 
 def _parse_number_field(pattern: str, chunk: str):
     m = re.search(pattern + r'\s*([^\n]+)', chunk)
-    if not m:
-        return None
+    if not m:        return None
     raw = m.group(1).strip()
     eq_m = re.search(r'=\s*(\d+(?:\.\d+)?)', raw)
     if eq_m:
@@ -1597,8 +1594,7 @@ async def schedule_select_group(update: Update, context: CallbackContext) -> int
     }
 
     tz = get_yangon_tz()
-    if sched_type == 'once':
-        now = _dt.now(tz)
+    if sched_type == 'once':        now = _dt.now(tz)
         target_dt = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         if target_dt <= now:
             target_dt += _td(days=1)
@@ -1998,172 +1994,3 @@ async def error_handler(update: object, context: CallbackContext) -> None:
     logging.error(f"Unhandled error: {err}", exc_info=err)
 
     tb_str = "".join(traceback.format_exception(type(err), err, err.__traceback__))
-
-    update_info = ""
-    if isinstance(update, Update):
-        chat = update.effective_chat
-        user = update.effective_user
-        update_info = (
-            f"\n👤 User: {user.full_name if user else 'N/A'} (ID: {user.id if user else 'N/A'})\n"
-            f"💬 Chat: {chat.title if chat and chat.title else 'PM'} (ID: {chat.id if chat else 'N/A'})"
-        )
-
-    error_msg = (
-        f"⚠️ <b>Bot Error</b>{update_info}\n\n"
-        f"<b>Error:</b> <code>{str(err)[:500]}</code>\n\n"
-        f"<b>Traceback:</b>\n<pre>{tb_str[-1500:]}</pre>"
-    )
-
-    for admin_id in ADMIN_IDS:
-        try:
-            await context.application.bot.send_message(
-                chat_id=admin_id,
-                text=error_msg,
-                parse_mode='HTML'
-            )
-        except Exception as e:
-            logging.warning(f"Could not notify admin {admin_id}: {e}")
-
-
-# ============================================================
-# MAIN
-# ============================================================
-
-def main():
-    if not TOKEN:
-        logging.error("TELEGRAM_BOT_TOKEN is not set!")
-        return
-
-    persistence = PicklePersistence(filepath=os.path.join(os.path.dirname(__file__), 'bot_data.pickle'))
-
-    application = (
-        Application.builder()
-        .token(TOKEN)
-        .persistence(persistence)
-        .post_init(post_init)
-        .build()
-    )
-
-    application.add_handler(CommandHandler("menu", main_menu_command))
-    application.add_handler(CommandHandler("hidemenu", remove_menu))
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("help", help_command))
-    application.add_handler(CommandHandler("showdata", show_data))
-    application.add_handler(CommandHandler("cleardata", clear_data))
-    application.add_handler(CommandHandler("form", report_form_command))
-    application.add_handler(CommandHandler("stats", stats))
-    application.add_handler(CommandHandler("listusers", list_users))
-    application.add_handler(CommandHandler("listgroups", list_groups))
-    application.add_handler(CommandHandler("listschedules", listschedules_command))
-    application.add_handler(CommandHandler("removeschedule", removeschedule_command))
-    application.add_handler(CommandHandler("admin", admin_command))
-    application.add_handler(CommandHandler("clearall", admin_clearall_command))
-    application.add_handler(CommandHandler("resetplusall", admin_resetplusall_command))
-    application.add_handler(CommandHandler("guide", guide_command))
-    application.add_handler(CallbackQueryHandler(guide_callback, pattern=r'^guide_page_\d+$'))
-    application.add_handler(CommandHandler("deposit_total", deposit_total_command))
-    application.add_handler(CommandHandler("whatsapp_total", whatsapp_total_command))
-    application.add_handler(CommandHandler("total_plus", total_plus_command))
-    application.add_handler(CommandHandler("reset_plus", reset_plus_command))
-
-    application.add_handler(CallbackQueryHandler(clear_group_data_callback, pattern=r'^admin_clear_-?\d+$'))
-    application.add_handler(CallbackQueryHandler(cancel_group_action, pattern='^admin_cancel$'))
-    application.add_handler(CallbackQueryHandler(adminall_callback, pattern=r'^adminall_'))
-    application.add_handler(CallbackQueryHandler(admin_panel_callback, pattern='^adm_'))
-
-    schedule_handler = ConversationHandler(
-        entry_points=[CommandHandler("setschedule", setschedule_command)],
-        states={
-            SCHEDULE_SET_TIME: [MessageHandler(filters.TEXT & ~filters.COMMAND, schedule_set_time)],
-            SCHEDULE_SET_MESSAGE: [MessageHandler(filters.TEXT & ~filters.COMMAND, schedule_set_message)],
-            SCHEDULE_SELECT_TYPE: [CallbackQueryHandler(schedule_select_type, pattern='^sched_type_|^sched_cancel$')],
-            SCHEDULE_SELECT_GROUP: [CallbackQueryHandler(schedule_select_group, pattern='^sched_grp_|^sched_cancel$')],
-        },
-        fallbacks=[
-            CallbackQueryHandler(schedule_cancel, pattern='^sched_cancel$'),
-            CommandHandler('cancel', cancel_conversation)
-        ],
-        allow_reentry=True
-    )
-    application.add_handler(schedule_handler)
-
-    bot_settings_handler = ConversationHandler(
-        entry_points=[CallbackQueryHandler(bot_settings_menu, pattern='^adm_botsettings$')],
-        states={
-            BOT_SETTINGS_SELECT: [
-                CallbackQueryHandler(bot_settings_select, pattern='^admbs_(name|about|desc)$'),
-                CallbackQueryHandler(bot_settings_cancel, pattern='^admbs_cancel$'),
-            ],
-            BOT_SETTINGS_AWAITING: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, bot_settings_apply),
-            ],
-        },
-        fallbacks=[
-            CallbackQueryHandler(bot_settings_cancel, pattern='^admbs_cancel$'),
-            CommandHandler('cancel', cancel_conversation),
-        ],
-        allow_reentry=True, per_message=False,
-    )
-    application.add_handler(bot_settings_handler)
-
-    feedback_handler = ConversationHandler(
-        entry_points=[CommandHandler("feedback", start_feedback)],
-        states={FEEDBACK_AWAITING: [MessageHandler(filters.TEXT & ~filters.COMMAND, process_feedback)]},
-        fallbacks=[CommandHandler('cancel', cancel_conversation)],
-        allow_reentry=True
-    )
-    application.add_handler(feedback_handler)
-
-    broadcast_handler = ConversationHandler(
-        entry_points=[CommandHandler("broadcast", broadcast_start, filters=filters.User(ADMIN_IDS))],
-        states={
-            BROADCAST_SELECT_CHAT: [CallbackQueryHandler(broadcast_select_chat, pattern='^bcast_id_')],
-            BROADCAST_AWAITING_MESSAGE: [MessageHandler(
-                (filters.TEXT | filters.PHOTO | filters.VIDEO | filters.Document.ALL |
-                 filters.AUDIO | filters.ANIMATION | filters.VOICE | filters.VIDEO_NOTE |
-                 filters.Sticker.ALL) & ~filters.COMMAND,
-                broadcast_await_message
-            )],
-            BROADCAST_CONFIRMATION: [CallbackQueryHandler(broadcast_confirm, pattern='^bcast_confirm$')]
-        },
-        fallbacks=[
-            CallbackQueryHandler(broadcast_cancel, pattern='^bcast_cancel$'),
-            CommandHandler('cancel', cancel_conversation)
-        ],
-        allow_reentry=True
-    )
-    application.add_handler(broadcast_handler)
-
-
-    application.add_handler(MessageHandler(filters.REPLY & filters.Regex(r'^\+$'), handle_plus_reply))
-    application.add_handler(MessageHandler(filters.REPLY & filters.Regex(r'^\-$'), handle_minus_reply))
-
-    application.add_handler(MessageHandler(
-        (filters.TEXT | filters.CAPTION) & ~filters.COMMAND, handle_deposit_report
-    ), group=1)
-    application.add_handler(MessageHandler(
-        (filters.TEXT | filters.CAPTION) & ~filters.COMMAND, handle_whatsapp_report
-    ), group=1)
-    application.add_handler(MessageHandler(
-        filters.UpdateType.EDITED_MESSAGE & (filters.TEXT | filters.CAPTION), handle_deposit_report_edit
-    ), group=1)
-    application.add_handler(MessageHandler(
-        filters.UpdateType.EDITED_MESSAGE & (filters.TEXT | filters.CAPTION), handle_whatsapp_report_edit
-    ), group=1)
-
-    application.add_handler(MessageHandler(
-        filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, handle_pm_math
-    ), group=2)
-
-    application.add_handler(MessageHandler(
-        (filters.TEXT & ~filters.COMMAND) | filters.CAPTION, extract_and_save_data
-    ))
-
-    application.add_error_handler(error_handler)
-
-    application.run_polling(poll_interval=1.0, drop_pending_updates=True)
-
-
-if __name__ == '__main__':
-    keep_alive()
-    main()
