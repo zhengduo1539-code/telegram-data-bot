@@ -397,7 +397,8 @@ def _safe_eval_math(expr: str):
     expr = expr.replace('×', '*').replace('÷', '/').replace('^', '**')
     expr = expr.replace(',', '')
 
-    allowed_names = {k: getattr(math, k) for k in dir(math) if not k.startswith('_')}    allowed_names.update({'abs': abs, 'round': round, 'int': int, 'float': float})
+    allowed_names = {k: getattr(math, k) for k in dir(math) if not k.startswith('_')}
+    allowed_names.update({'abs': abs, 'round': round, 'int': int, 'float': float})
 
     try:
         code = compile(expr, '<string>', 'eval')
