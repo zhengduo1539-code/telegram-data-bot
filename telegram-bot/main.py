@@ -1196,7 +1196,8 @@ def _upsert_deposit_entry(day_list: list, entry: dict) -> None:
 
 def _parse_number_field(pattern: str, chunk: str):
     m = re.search(pattern + r'\s*([^\n]+)', chunk)
-    if not m:        return None
+    if not m:
+        return None
     raw = m.group(1).strip()
     eq_m = re.search(r'=\s*(\d+(?:\.\d+)?)', raw)
     if eq_m:
@@ -1595,7 +1596,8 @@ async def schedule_select_group(update: Update, context: CallbackContext) -> int
     }
 
     tz = get_yangon_tz()
-    if sched_type == 'once':        now = _dt.now(tz)
+    if sched_type == 'once':
+        now = _dt.now(tz)
         target_dt = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         if target_dt <= now:
             target_dt += _td(days=1)
