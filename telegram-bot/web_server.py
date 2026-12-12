@@ -30,7 +30,7 @@ if _token != _raw_token:
 
 if not _token:
     print("[startup] ERROR: TELEGRAM_BOT_TOKEN is missing or empty.")
-elif not re.fullmatch(r"\\d+:[A-Za-z0-9_-]{20,}", _token):
+elif not re.fullmatch(r"\d+:[A-Za-z0-9_-]{20,}", _token):
     print("[startup] WARNING: TELEGRAM_BOT_TOKEN is present but does not match the expected BotFather token format. Value hidden.")
 else:
     print("[startup] TELEGRAM_BOT_TOKEN is present and format-valid. Value hidden.")
